@@ -10,6 +10,8 @@ import {
   loadRenderConfig,
   PLATFORM_PRESETS,
   PLATFORMS,
+  RenderConfigSchema,
+  resolveProjectRenderConfig,
   resolveRenderConfig,
   TimingSchema,
 } from "../src/schema";
@@ -75,6 +77,50 @@ test("resolveRenderConfig honours preset + fps overrides", () => {
   const cfg = resolveRenderConfig(card, { preset: "shipinhao", fps: 24 });
   assert.equal(cfg.preset, "shipinhao");
   assert.equal(cfg.fps, 24);
+});
+
+test("resolveProjectRenderConfig lets card.yaml's platform win over a stale render.json preset", () => {
+  const card = CardSchema.parse({ title: "t", lines: [{ text: "a" }], platform: "bilibili" });
+  const stored = RenderConfigSchema.parse({
+    preset: "douyin",
+    fps: 24,
+    timing: { titleMs: 1300, perLineMs: 1600, lineInMs: 900, outroMs: 1300 },
+  });
+  const eff = resolveProjectRenderConfig(card, stored);
+  assert.equal(eff.preset, "bilibili");
+  assert.deepEqual(eff.safeZone, PLATFORM_PRESETS.bilibili.safeZone);
+  assert.deepEqual(eff.size, PLATFORM_PRESETS.bilibili.size);
+  assert.equal(eff.fps, 24, "render.json fps is preserved");
+  assert.deepEqual(eff.timing, stored.timing, "render.json timing is preserved");
+  assert.equal(stored.preset, "douyin", "the stored config is not mutated");
+});
+
+test("resolveProjectRenderConfig keeps render.json's config when the platform already agrees", () => {
+  const card = CardSchema.parse({ title: "t", lines: [{ text: "a" }], platform: "douyin" });
+  const stored = RenderConfigSchema.parse({
+    preset: "douyin",
+    fps: 12,
+    size: [720, 1280],
+    safeZone: { top: 0.1, bottom: 0.2, left: 0.05, right: 0.05 },
+  });
+  const eff = resolveProjectRenderConfig(card, stored);
+  assert.deepEqual(eff, stored, "explicit size/safeZone/fps in render.json stay intact");
+});
+
+test("resolveProjectRenderConfig applies --preset/--fps as per-render overrides", () => {
+  const card = CardSchema.parse({ title: "t", lines: [{ text: "a" }], platform: "bilibili" });
+  const stored = RenderConfigSchema.parse({ preset: "douyin", fps: 30 });
+
+  const presetOverride = resolveProjectRenderConfig(card, stored, { preset: "shipinhao" });
+  assert.equal(presetOverride.preset, "shipinhao");
+  assert.deepEqual(presetOverride.safeZone, PLATFORM_PRESETS.shipinhao.safeZone);
+
+  const fpsOverride = resolveProjectRenderConfig(card, stored, { fps: 5 });
+  assert.equal(fpsOverride.fps, 5);
+  assert.equal(fpsOverride.preset, "bilibili", "reconciliation still applies under --fps");
+
+  assert.equal(stored.fps, 30, "the stored config is not mutated");
+  assert.equal(stored.preset, "douyin");
 });
 
 test("computeDurationMs = title + n*perLine + outro", () => {

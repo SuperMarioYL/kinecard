@@ -164,6 +164,31 @@ export function resolveRenderConfig(
   });
 }
 
+/**
+ * Resolve the effective render config for a KineCard project from its two
+ * files. card.yaml owns the platform; render.json owns fps/timing and — while
+ * the platform agrees — any explicit size/safeZone. When card.platform differs
+ * from render.json.preset, the preset's canvas + safe zone come from
+ * card.platform and fps/timing stay as render.json has them. When they agree,
+ * render.json is returned unchanged. Per-render overrides (`--preset`/`--fps`)
+ * win over both and never touch render.json on disk.
+ */
+export function resolveProjectRenderConfig(
+  card: Card,
+  render: RenderConfig,
+  overrides: { preset?: Platform; fps?: number } = {},
+): RenderConfig {
+  let out = render;
+  const applyPreset = (preset: Platform): RenderConfig => {
+    const p = PLATFORM_PRESETS[preset];
+    return { ...out, preset, size: [...p.size] as [number, number], safeZone: { ...p.safeZone } };
+  };
+  if (card.platform !== out.preset) out = applyPreset(card.platform);
+  if (overrides.preset) out = applyPreset(overrides.preset);
+  if (overrides.fps) out = { ...out, fps: overrides.fps };
+  return out;
+}
+
 function formatZodError(err: z.ZodError, source: string): Error {
   const lines = err.issues.map((i) => `  - ${i.path.join(".") || "(root)"}: ${i.message}`);
   return new Error(`invalid ${source}:\n${lines.join("\n")}`);
