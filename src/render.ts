@@ -14,6 +14,7 @@ import { statSync, existsSync } from "node:fs";
 import {
   computeDurationMs,
   resolveRenderConfig,
+  resolveProjectRenderConfig,
   loadCard,
   PLATFORM_PRESETS,
   type Card,
@@ -213,10 +214,11 @@ export async function render(opts: RenderOptions): Promise<RenderResult> {
     // --- project re-render mode -------------------------------------------
     const proj = loadProject(input);
     card = proj.card;
-    // --fps / --preset are documented for project-dir inputs too (README 用法);
-    // like -o they override the project's render.json for THIS render only —
-    // the file on disk is untouched (edit render.json to change it permanently).
-    renderCfg = applyProjectRenderOverrides(proj.render, {
+    // card.yaml owns the platform: reconcile a stale render.json preset to
+    // card.platform (keeping render.json's fps/timing), then apply --fps /
+    // --preset as documented per-render overrides without touching the file on
+    // disk (edit render.json to change it permanently).
+    renderCfg = resolveProjectRenderConfig(card, proj.render, {
       preset: opts.preset,
       fps: opts.fps,
     });
