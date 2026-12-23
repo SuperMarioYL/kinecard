@@ -9,7 +9,7 @@
  * input deviates.
  *
  * Inputs may be:
- *   - a card.yaml file          (linted with the linter's baked defaults)
+ *   - a card.yaml file          (linted with the default built-in template's calibration)
  *   - a project directory       (linted with the project template's calibration)
  *   - a set directory           (a directory without card.yaml whose direct
  *                                children are project directories — expanded)
@@ -29,7 +29,7 @@ import {
   type Card,
   type RenderConfig,
 } from "./schema";
-import { resolveProjectTemplate, type TemplateMetrics } from "./templates";
+import { resolveBuiltin, resolveProjectTemplate, type TemplateMetrics } from "./templates";
 import { lintCard, type Warning } from "./render";
 import { isProjectDir, loadProject, canonicalizeBundledFontUrls, TEMPLATE_DIR } from "./project";
 
@@ -132,14 +132,18 @@ function loadCheckedCard(input: string): CheckedCard {
     };
   }
   const card = loadCard(input);
-  // A bare card lints the way a plain `render` would: preset from card.platform,
-  // the linter's baked calibration (a template is only known at render time).
+  // A bare card lints the way a plain `render` would (card mode defaults to the
+  // built-in `minimal` template): thread that template's designed timing into
+  // resolveRenderConfig and its {fontRatios, lineChromeVw} into lintCard, so
+  // bare-card check matches the renderer's default calibration instead of
+  // silently using schema-default pacing and no line-chrome subtraction.
+  const template = resolveBuiltin("minimal");
   return {
     input,
     name: basename(input),
     card,
-    render: resolveRenderConfig(card),
-    metrics: undefined,
+    render: resolveRenderConfig(card, {}, template.timing),
+    metrics: { fontRatios: template.fontRatios, lineChromeVw: template.lineChromeVw },
     warnings: [],
   };
 }
@@ -159,6 +163,25 @@ function canonicalJson(v: unknown): string {
     );
   }
   return JSON.stringify(v);
+}
+
+/**
+ * Canonicalize a palette to the semantic override map the templates render:
+ * an absent palette renders identically to `{}` (both `card.palette || {}` in
+ * template.js), and equivalent hex spellings (`#fff`, `#FFFFFF`, `#ffffff`)
+ * render the same CSS colour. Dropping undefined keys and expanding every hex
+ * to lowercase 6-digit form lets the style lock compare rendered style instead
+ * of spelling; genuinely different colours stay distinct.
+ */
+function normalizePalette(palette: Card["palette"]): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!palette) return out;
+  for (const [key, value] of Object.entries(palette)) {
+    if (typeof value !== "string") continue;
+    const digits = value.slice(1).toLowerCase();
+    out[key] = "#" + (digits.length === 3 ? digits.replace(/./g, (c) => c + c) : digits);
+  }
+  return out;
 }
 
 const TEMPLATE_FILES = ["template.html", "style.css", "template.js"] as const;
@@ -205,7 +228,7 @@ export function checkSet(inputs: string[]): CheckResult {
   // Cross-card style lock, against the first input as the platform/palette
   // reference.
   const ref = cards[0];
-  const refPalette = canonicalJson(ref.card.palette ?? null);
+  const refPalette = canonicalJson(normalizePalette(ref.card.palette));
   for (const c of cards.slice(1)) {
     if (c.render.preset !== ref.render.preset) {
       issues.push({
@@ -214,7 +237,7 @@ export function checkSet(inputs: string[]): CheckResult {
         message: `platform ${c.render.preset} differs from ${ref.name}'s ${ref.render.preset}`,
       });
     }
-    if (canonicalJson(c.card.palette ?? null) !== refPalette) {
+    if (canonicalJson(normalizePalette(c.card.palette)) !== refPalette) {
       issues.push({
         input: c.input,
         kind: "style-lock",

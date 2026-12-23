@@ -6,7 +6,9 @@
  * output is reproducible on a given machine.
  */
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, renameSync, rmSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { frameName } from "./frames";
 
 /** Resolve the ffmpeg binary: bundled installer first, then system PATH. */
@@ -62,21 +64,61 @@ export function buildFfmpegArgs(opts: EncodeArgsOptions): string[] {
   ];
 }
 
-/** Encode the PNG sequence in `frameDir` to `outFile`. */
+/**
+ * Encode the PNG sequence in `frameDir` to `outFile`.
+ *
+ * ffmpeg writes to a unique temporary sibling in the destination directory and
+ * the file is renamed over `outFile` only after ffmpeg exits 0. Writing the
+ * final path directly would truncate any previous valid output as soon as ffmpeg
+ * opens it — so a failed/killed re-render would destroy the user's last good
+ * render. The temporary file is removed on rejection; the rename is atomic
+ * within the same directory.
+ */
 export function encode(opts: EncodeArgsOptions): Promise<void> {
-  const args = buildFfmpegArgs(opts);
+  const { outFile } = opts;
+  // Keep the .mp4 suffix so ffmpeg infers the muxer from the extension.
+  const tmpFile = join(
+    dirname(outFile),
+    `.${basename(outFile)}.${process.pid}-${randomUUID()}.tmp.mp4`,
+  );
+  const args = buildFfmpegArgs({ ...opts, outFile: tmpFile });
   const bin = ffmpegPath();
   return new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const cleanupTmp = () => {
+      try {
+        rmSync(tmpFile, { force: true });
+      } catch {
+        /* best-effort temp cleanup */
+      }
+    };
+    const fail = (err: Error) => {
+      if (settled) return;
+      settled = true;
+      cleanupTmp();
+      reject(err);
+    };
     const proc = spawn(bin, args, { stdio: ["ignore", "ignore", "pipe"] });
     let stderr = "";
     proc.stderr.on("data", (d) => {
       stderr += d.toString();
       if (stderr.length > 8000) stderr = stderr.slice(-8000);
     });
-    proc.on("error", (err) => reject(new Error(`failed to launch ffmpeg (${bin}): ${err.message}`)));
+    proc.on("error", (err) => fail(new Error(`failed to launch ffmpeg (${bin}): ${err.message}`)));
     proc.on("close", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`ffmpeg exited with code ${code}\n${stderr}`));
+      if (settled) return;
+      if (code !== 0) {
+        fail(new Error(`ffmpeg exited with code ${code}\n${stderr}`));
+        return;
+      }
+      try {
+        renameSync(tmpFile, outFile);
+      } catch (err) {
+        fail(err instanceof Error ? err : new Error(String(err)));
+        return;
+      }
+      settled = true;
+      resolve();
     });
   });
 }

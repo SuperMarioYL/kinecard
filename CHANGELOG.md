@@ -6,10 +6,9 @@ All notable changes to KineCard are documented here. Format follows
 
 ## [0.8.0] - 2026-12-24
 
-Fix-driven minor release — project re-render and `kinecard check` now derive
-the effective platform preset from `card.yaml`, the documented platform owner,
-instead of trusting a stale `render.json` preset. No new features; the
-deterministic HTML/CSS → 9:16 render pipeline is unchanged.
+Fix-driven minor release — six correctness and contract defects from
+shipped-source review. No new features; the deterministic HTML/CSS → 9:16
+render pipeline is unchanged.
 
 ### Fixed
 - Editing `platform` in a project's `card.yaml` now takes effect on
@@ -29,6 +28,31 @@ deterministic HTML/CSS → 9:16 render pipeline is unchanged.
   stale preset. Per-card safe-zone/duration lint, the duration cap and the
   platform style-lock comparison now all use the platform derived from
   `card.yaml`. (`src/check.ts`)
+- A bare `card.yaml` input to `kinecard check` now lints with the renderer's
+  default `minimal` template calibration — its designed timing plus font ratios
+  and line-chrome subtraction. Before, check passed a 15-CJK douyin line clean
+  while a plain `render` warned `line 1 overflows the safe zone by ~3%`.
+  (`src/check.ts`)
+- `writeProject` writes `card.yaml` last and removes files created by a failed
+  attempt. A blocking entry (for example a directory at `render.json` or a
+  read-only `template/`) used to leave `card.yaml` published while later files
+  were missing — a half-project the overwrite guard then refused to repair.
+  A failed write now leaves `isProjectDir(dir)` false so a retry after removing
+  the blocker completes. (`src/project.ts`)
+- `encode` writes to a unique temporary sibling (`.out.mp4.<pid>-<uuid>.tmp.mp4`)
+  and atomically renames it over the target only after ffmpeg exits 0; the temp
+  file is removed on failure. A failed or interrupted re-render can no longer
+  truncate the previous valid `out.mp4` (ffmpeg used to open and truncate the
+  final path directly). (`src/encode.ts`)
+- The style lock normalizes palette equivalence before comparing: an absent
+  palette and `palette: {}` match, and equivalent hex spellings (`#fff`,
+  `#FFFFFF`) match. A genuinely different colour still fails and names the
+  deviating input. (`src/check.ts`)
+- Missing or unloadable bundled CJK font weights are warned individually
+  instead of degrading silently. With Regular present and Bold absent (or
+  corrupt), `kinecard render` now prints a `⚠` warning naming the `400`/`700`
+  weight and file; both weights present stays warning-free, and both absent
+  keeps the original whole-set warning. (`src/frames.ts`)
 
 [0.8.0]: https://github.com/SuperMarioYL/kinecard/releases/tag/v0.8.0
 

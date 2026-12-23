@@ -12,7 +12,7 @@
  * re-render. Re-rendering an edited project is what makes a card a reusable
  * style-pack instead of a one-off export.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
 import { basename, isAbsolute, join, normalize } from "node:path";
 import { pathToFileURL } from "node:url";
 import { stringify as stringifyYaml } from "yaml";
@@ -103,19 +103,60 @@ export function writeProject(opts: WriteProjectOptions): string {
         `(and possibly your edits). Re-render it with \`kinecard render ${dir}\`, or choose a new directory.`,
     );
   }
+  const dirExisted = existsSync(dir);
   mkdirSync(dir, { recursive: true });
   const templateDir = join(dir, TEMPLATE_DIR);
-  mkdirSync(templateDir, { recursive: true });
+  const templateDirExisted = existsSync(templateDir);
+  // Files created by this attempt, removed if a later write fails. card.yaml is
+  // the project's identity marker (isProjectDir), so it is written LAST: a failed
+  // write must not leave a half-project that the overwrite guard then refuses to
+  // repair (only manual deletion could recover it).
+  const createdFiles: string[] = [];
+  const writeTracked = (path: string, contents: string): void => {
+    const existed = existsSync(path);
+    if (!existed) createdFiles.push(path);
+    writeFileSync(path, contents, "utf8");
+  };
+  try {
+    mkdirSync(templateDir, { recursive: true });
 
-  writeFileSync(join(dir, CARD_FILE), CARD_HEADER + stringifyYaml(card), "utf8");
-  writeFileSync(join(dir, RENDER_FILE), JSON.stringify(render, null, 2) + "\n", "utf8");
-
-  // The editable source: the three template files. style.css has its relative
-  // bundled-font URL rewritten to an absolute file:// path so the project
-  // preview loads KineCJK instead of 404-ing (see rewriteRelativeUrlsToAbsolute).
-  writeFileSync(join(templateDir, "template.html"), template.html, "utf8");
-  writeFileSync(join(templateDir, "style.css"), rewriteRelativeUrlsToAbsolute(template.css, template.dir), "utf8");
-  writeFileSync(join(templateDir, "template.js"), template.js, "utf8");
+    // render.json + the three template files first, card.yaml last.
+    writeTracked(join(dir, RENDER_FILE), JSON.stringify(render, null, 2) + "\n");
+    // The editable source: style.css has its relative bundled-font URL rewritten
+    // to an absolute file:// path so the project preview loads KineCJK instead of
+    // 404-ing (see rewriteRelativeUrlsToAbsolute).
+    writeTracked(join(templateDir, "template.html"), template.html);
+    writeTracked(
+      join(templateDir, "style.css"),
+      rewriteRelativeUrlsToAbsolute(template.css, template.dir),
+    );
+    writeTracked(join(templateDir, "template.js"), template.js);
+    writeTracked(join(dir, CARD_FILE), CARD_HEADER + stringifyYaml(card));
+  } catch (err) {
+    for (const p of createdFiles.reverse()) {
+      try {
+        rmSync(p, { force: true });
+      } catch {
+        /* best-effort rollback */
+      }
+    }
+    // Remove only directories this attempt created, and only if now empty.
+    if (!templateDirExisted) {
+      try {
+        rmdirSync(templateDir);
+      } catch {
+        /* pre-existing content or already gone */
+      }
+    }
+    if (!dirExisted) {
+      try {
+        rmdirSync(dir);
+      } catch {
+        /* pre-existing content or already gone */
+      }
+    }
+    throw err;
+  }
 
   return dir;
 }
