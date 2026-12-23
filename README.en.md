@@ -1,4 +1,4 @@
-[简体中文](./README.md) · [Website](https://kinecard.lei6393.com) · [GitHub](https://github.com/SuperMarioYL/kinecard)
+**English** | [简体中文](./README.md) · [Website](https://kinecard.lei6393.com) · [GitHub](https://github.com/SuperMarioYL/kinecard)
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./assets/presentation/hero-mobile-dark.svg">
@@ -11,7 +11,12 @@
 
 **Keep the editable project behind each motion card.**
 
-KineCard turns a title and text lines into a timed card animation, keeping card.yaml, render.json and the HTML/CSS/JS template available for later edits.
+KineCard renders structured copy into a 9:16 vertical motion-card video — an editable HTML → video template project rather than a one-off MP4, keeping card.yaml, render.json and the HTML/CSS/JS template available for later edits.
+
+[![Version](https://img.shields.io/badge/version-0.8.0-blue)](https://github.com/SuperMarioYL/kinecard/releases)
+[![Node.js](https://img.shields.io/badge/node-20%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/SuperMarioYL/kinecard/ci.yml?branch=main&label=ci)](https://github.com/SuperMarioYL/kinecard/actions/workflows/ci.yml)
 
 ## Why use it
 
@@ -79,7 +84,7 @@ Chromium and ffmpeg produce a six-frame MP4 with no linter warning for this card
   "duration_ms": 1400,
   "frames": 6,
   "warnings": 0,
-  "video_bytes": 7323
+  "video_bytes": 7322
 }
 ```
 
@@ -137,7 +142,7 @@ The following routes are implemented in the source. Choose the input that matche
 
 - Rendering requires a compatible Playwright Chromium and ffmpeg. Installing dependencies or a browser may require network access.
 - Deterministic seek timestamps do not guarantee byte-identical video across operating systems, browser versions or encoders.
-- Safe-zone and duration checks use repository presets and estimated text widths, not a live platform specification or complete visual-layout validation.
+- Safe-zone and duration checks use repository presets and estimated text widths, calibrated to the bundled templates' measured geometry — not a live platform specification or complete visual-layout validation.
 - The short demo uses 360x640 at 4fps to keep reproduction small; normal presets can render 1080x1920 at higher frame rates.
 
 Cross-card consistency checking (`kinecard check`) and the sample gallery (`kinecard gallery`) are available; batch rendering remains a future direction. Inspect generated frames in the target composition before publishing.
@@ -145,3 +150,5 @@ Cross-card consistency checking (`kinecard check`) and the sample gallery (`kine
 ## License and contributions
 
 Licensed under [Apache-2.0](./LICENSE); the bundled font is a Noto Sans SC subset under SIL OFL 1.1 (font files only). When reporting an issue, include a minimal input, the command, and the observed output.
+
+[Apache-2.0](./LICENSE) © 2026 SuperMarioYL

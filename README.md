@@ -1,4 +1,4 @@
-[English](./README.en.md) · [Website](https://kinecard.lei6393.com) · [GitHub](https://github.com/SuperMarioYL/kinecard)
+[English](./README.en.md) | **简体中文** · [Website](https://kinecard.lei6393.com) · [GitHub](https://github.com/SuperMarioYL/kinecard)
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="./assets/presentation/hero-mobile-dark.svg">
@@ -11,7 +11,12 @@
 
 **为每张动效卡片保留可编辑项目。**
 
-KineCard 将标题与文字要点转成定时卡片动画，并保留 card.yaml、render.json 与 HTML/CSS/JS 模板，供后续修改。
+KineCard 把一段结构化文案渲染成 9:16 竖屏知识动效卡片短视频——沿用 HTML → video 的可编辑模板思路，产出可复用、可 diff 的 HTML/CSS/JS 模板项目而非一次性 MP4，并保留 card.yaml、render.json 与模板供后续修改。
+
+[![Version](https://img.shields.io/badge/version-0.8.0-blue)](https://github.com/SuperMarioYL/kinecard/releases)
+[![Node.js](https://img.shields.io/badge/node-20%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/SuperMarioYL/kinecard/ci.yml?branch=main&label=ci)](https://github.com/SuperMarioYL/kinecard/actions/workflows/ci.yml)
 
 ## 为什么需要它
 
@@ -79,7 +84,7 @@ Chromium and ffmpeg produce a six-frame MP4 with no linter warning for this card
   "duration_ms": 1400,
   "frames": 6,
   "warnings": 0,
-  "video_bytes": 7323
+  "video_bytes": 7322
 }
 ```
 
@@ -137,7 +142,7 @@ card.yaml 定义 title、可选 subtitle、lines、palette 与 platform。render
 
 - 渲染需要兼容的 Playwright Chromium 与 ffmpeg；安装依赖或浏览器可能需要联网。
 - 确定性 seek 时间戳不保证跨操作系统、浏览器或编码器生成逐字节相同视频。
-- 安全区和时长检查使用仓库预设与估计文字宽度，不是实时平台规范或完整布局验证。
+- 安全区和时长检查使用仓库预设与估计文字宽度，并按各内置模板实测的字号与行内装饰校准，不是实时平台规范或完整布局验证。
 - 短示例使用 360x640、4fps 以降低复现成本；常规预设可使用 1080x1920 与更高帧率。
 
 跨卡片一致性检查（`kinecard check`）与样例画廊（`kinecard gallery`）已经提供；批量渲染仍是后续方向。发布前应检查目标构图中的实际帧。
@@ -145,3 +150,5 @@ card.yaml 定义 title、可选 subtitle、lines、palette 与 platform。render
 ## 许可与贡献
 
 许可证为 [Apache-2.0](./LICENSE)；内置字体为 Noto Sans SC 子集，遵循 SIL OFL 1.1（仅适用于字体文件）。反馈问题时请提供最小输入、执行命令和实际输出。
+
+[Apache-2.0](./LICENSE) © 2026 SuperMarioYL

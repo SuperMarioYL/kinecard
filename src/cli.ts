@@ -2,7 +2,7 @@
 /**
  * cli.ts — `kinecard` command line.
  *
- *   kinecard render <card.yaml|project> [-t minimal] [-o out.mp4] [--project dir]
+ *   kinecard render <card.yaml|project> [-t minimal] [-o out.mp4] [--project dir] [--preset p] [--fps n]
  *   kinecard list                       list built-in templates
  *   kinecard init  <dir> [-t minimal]   scaffold an editable project
  *   kinecard check <input...>           multi-card style-lock check + lint
@@ -54,7 +54,7 @@ function assertPlatform(v: string | undefined): Platform | undefined {
 /**
  * Validate `--fps` at the CLI boundary: a bare parseInt accepted "abc" (→ NaN)
  * which card mode surfaced as a raw ZodError dump and project mode silently
- * swallowed (applyProjectRenderOverrides guards on truthiness), and "‑5" ran
+ * swallowed (applyProjectRenderOverrides guards on truthiness), and "-5" ran
  * unvalidated into the frame engine. Reject here — before any render work —
  * with commander's own readable error. Bounds mirror RenderConfigSchema.fps
  * (src/schema.ts: integer 1..60).

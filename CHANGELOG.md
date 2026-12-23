@@ -52,7 +52,7 @@ render pipeline is unchanged.
   instead of degrading silently. With Regular present and Bold absent (or
   corrupt), `kinecard render` now prints a `⚠` warning naming the `400`/`700`
   weight and file; both weights present stays warning-free, and both absent
-  keeps the original whole-set warning. (`src/frames.ts`)
+  still emits the whole-set warning alongside the per-weight lines. (`src/frames.ts`)
 
 [0.8.0]: https://github.com/SuperMarioYL/kinecard/releases/tag/v0.8.0
 

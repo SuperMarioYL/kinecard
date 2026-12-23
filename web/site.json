@@ -20,8 +20,8 @@
       "zh": "为每张动效卡片保留可编辑项目。"
     },
     "sub": {
-      "en": "KineCard turns a title and text lines into a timed card animation, keeping card.yaml, render.json and the HTML/CSS/JS template available for later edits.",
-      "zh": "KineCard 将标题与文字要点转成定时卡片动画，并保留 card.yaml、render.json 与 HTML/CSS/JS 模板，供后续修改。"
+      "en": "KineCard renders structured copy into a 9:16 vertical motion-card video — an editable HTML → video template project rather than a one-off MP4, keeping card.yaml, render.json and the HTML/CSS/JS template available for later edits.",
+      "zh": "KineCard 把一段结构化文案渲染成 9:16 竖屏知识动效卡片短视频——沿用 HTML → video 的可编辑模板思路，产出可复用、可 diff 的 HTML/CSS/JS 模板项目而非一次性 MP4，并保留 card.yaml、render.json 与模板供后续修改。"
     },
     "href": "#quickstart"
   },
@@ -72,7 +72,7 @@
         "label": "Recorded run",
         "body": "Render an original one-card project through Chromium and ffmpeg at 360x640 and 4fps, with a 1400ms animation timeline, saving docs/demo-preview.mp4. Six encoded frames yield a 1500ms media duration; no platform upload or cross-machine byte-identity claim.",
         "command": "node examples/presentation-demo.cjs",
-        "output": "{\n  \"template\": \"minimal\",\n  \"size\": [\n    360,\n    640\n  ],\n  \"fps\": 4,\n  \"duration_ms\": 1400,\n  \"frames\": 6,\n  \"warnings\": 0,\n  \"video_bytes\": 7323\n}",
+        "output": "{\n  \"template\": \"minimal\",\n  \"size\": [\n    360,\n    640\n  ],\n  \"fps\": 4,\n  \"duration_ms\": 1400,\n  \"frames\": 6,\n  \"warnings\": 0,\n  \"video_bytes\": 7322\n}",
         "image": "/assets/presentation/demo-0-light.svg",
         "imageDark": "/assets/presentation/demo-0-dark.svg"
       }
