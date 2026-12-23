@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CardSchema, resolveRenderConfig } from "../src/schema";
 import { resolveBuiltin } from "../src/templates";
-import { writeProject, RENDER_FILE, TEMPLATE_DIR } from "../src/project";
+import { writeProject, RENDER_FILE, TEMPLATE_DIR, CARD_FILE } from "../src/project";
 import { checkSet, expandCheckInputs } from "../src/check";
 
 function writeMonoProject(root: string, name: string, palette?: { accent: string }) {
@@ -45,13 +45,15 @@ test("a palette deviation breaks the lock and names the deviating input", () => 
   assert.match(lock[0].message, /palette/);
 });
 
-test("a preset deviation breaks the lock (render.json preset is what renders)", () => {
+test("a platform deviation breaks the lock (card.yaml platform is what renders)", () => {
   const root = mkdtempSync(join(tmpdir(), "kc-check-"));
   const a = writeMonoProject(root, "card-a");
   const b = writeMonoProject(root, "card-b");
-  const rj = JSON.parse(readFileSync(join(b, RENDER_FILE), "utf8"));
-  rj.preset = "shipinhao";
-  writeFileSync(join(b, RENDER_FILE), JSON.stringify(rj, null, 2));
+  const cardPath = join(b, CARD_FILE);
+  writeFileSync(
+    cardPath,
+    readFileSync(cardPath, "utf8").replace(/^platform: \w+$/m, "platform: shipinhao"),
+  );
   const result = checkSet([a, b]);
   assert.equal(result.consistent, false);
   assert.match(

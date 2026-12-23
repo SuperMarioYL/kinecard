@@ -4,6 +4,34 @@ All notable changes to KineCard are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.8.0] - 2026-12-24
+
+Fix-driven minor release — project re-render and `kinecard check` now derive
+the effective platform preset from `card.yaml`, the documented platform owner,
+instead of trusting a stale `render.json` preset. No new features; the
+deterministic HTML/CSS → 9:16 render pipeline is unchanged.
+
+### Fixed
+- Editing `platform` in a project's `card.yaml` now takes effect on
+  `kinecard render <dir>`. Project mode read its render config straight from
+  `render.json`, so changing `platform: douyin` to `bilibili` kept the douyin
+  safe zone and 60s duration cap while the command printed success. The
+  effective preset now comes from `card.yaml` (taking that platform's canvas,
+  safe zone and max duration) while preserving `render.json`'s fps and timing;
+  when `card.yaml` and `render.json` already agree, `render.json`'s explicit
+  size/safeZone/timing stay exactly as written. `--preset` and `--fps` remain
+  per-render overrides and never rewrite `render.json` on disk. (`src/schema.ts`,
+  `src/render.ts`)
+- `kinecard check` lints and style-locks projects with that same effective
+  platform. Its project branch trusted `render.json`'s stored preset, so a
+  project whose `card.yaml` had moved to bilibili was still linted against
+  douyin's safe zone and 60s cap, and the platform style lock compared the
+  stale preset. Per-card safe-zone/duration lint, the duration cap and the
+  platform style-lock comparison now all use the platform derived from
+  `card.yaml`. (`src/check.ts`)
+
+[0.8.0]: https://github.com/SuperMarioYL/kinecard/releases/tag/v0.8.0
+
 ## [0.7.0] - 2026-11-20
 
 Fix-driven minor release — four defects from shipped-source review of v0.6.0,

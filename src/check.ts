@@ -24,6 +24,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, isAbsolute, join, resolve } from "node:path";
 import {
   loadCard,
+  resolveProjectRenderConfig,
   resolveRenderConfig,
   type Card,
   type RenderConfig,
@@ -120,7 +121,11 @@ function loadCheckedCard(input: string): CheckedCard {
       input,
       name: basename(input),
       card: proj.card,
-      render: proj.render,
+      // card.yaml owns the platform: reconcile a stale render.json preset to
+      // card.platform (keeping render.json's fps/timing/safe zone when they
+      // agree) so lint, the duration cap and the platform style lock all use
+      // the same effective config the project re-render would use.
+      render: resolveProjectRenderConfig(proj.card, proj.render),
       metrics,
       projectDir: input,
       warnings: [],
