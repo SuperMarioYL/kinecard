@@ -48,9 +48,12 @@ def render(repo):
                 f'{anchor}" font-weight="{weight}">{escape(local(s))}</text>'
             )
 
+        def wrap_rows(s, width, size):
+            return textwrap.wrap(local(s), max(8, int(width / (size * 0.57)))) or [""]
+
         def para(x, y, s, width, size=18, color="muted", limit=3, anchor="start"):
-            rows = textwrap.wrap(local(s), max(8, int(width / (size * 0.57)))) or [""]
-            if len(rows) > limit:
+            rows = wrap_rows(s, width, size)
+            if limit is not None and len(rows) > limit:
                 rows = rows[:limit]
                 rows[-1] = rows[-1].rstrip(".") + "…"
             return "".join(
@@ -248,12 +251,20 @@ def render(repo):
                 2,
             )
             if mobile:
+                footer_y = h - 65
+                result_rows = wrap_rows(facts["process"]["result"], 344, 18)
+                h = max(
+                    h,
+                    math.ceil(footer_y + (len(result_rows) - 1) * 18 * 1.4 + 24),
+                )
                 for i, s in enumerate(steps):
                     y = 135 + i * 155
                     if i < len(steps) - 1:
                         b += line(f"M200 {y + 122}V{y + 155}")
                     b += card(28, y, 344, f"{i + 1:02}  " + s["title"], s["detail"])
-                b += para(28, h - 65, facts["process"]["result"], 344, 18, "highlight", 2)
+                b += para(
+                    28, footer_y, facts["process"]["result"], 344, 18, "highlight", None
+                )
             else:
                 cw = (912 - (len(steps) - 1) * 24) / len(steps)
                 for i, s in enumerate(steps):
@@ -333,15 +344,23 @@ def render(repo):
         for i, step in enumerate(record["steps"]):
             label = local(site["demo"]["steps"][i]["label"])
             body = local(site["demo"]["steps"][i]["body"])
+            delta = max(0, len(wrap_rows(body, 688, 19)) - 3) * 19 * 1.4
             b = (
                 txt(36, 44, f"DEMO / STEP {i + 1:02}", 13, "muted")
                 + para(36, 89, label, 688, 28, "ink", 2)
-                + para(36, 148, body, 688, 19, "muted", 3)
+                + para(36, 148, body, 688, 19, "muted", None)
             )
-            b += f'<path d="M36 236H724" stroke="{p["line"]}"/>' + para(
-                36, 272, step["command"], 688, 16, "primary", 2
+            b += f'<path d="M36 {236 + delta:g}H724" stroke="{p["line"]}"/>' + para(
+                36, 272 + delta, step["command"], 688, 16, "primary", 2
             )
-            save(f"demo-{i}", 760, 330, name + " demo " + str(i + 1), body, b)
+            save(
+                f"demo-{i}",
+                760,
+                math.ceil(330 + delta),
+                name + " demo " + str(i + 1),
+                body,
+                b,
+            )
 
     for mode in ["dark", "light"]:
         render_mode(mode)
